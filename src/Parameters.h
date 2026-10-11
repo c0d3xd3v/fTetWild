@@ -53,8 +53,11 @@ namespace floatTetWild {
         // Optional progress reporting. Called from the optimization loop
         // (and from host code around other phases). stage is a short label,
         // it/total describe the iteration if applicable (0/0 otherwise).
+        // max_energy / v_num / t_num carry metrics when available (optimization
+        // loop); outside of the loop they are NaN / -1.
         // Host code is responsible for thread-safety and throttling.
-        std::function<void(const std::string& stage, int it, int total)> progress_callback;
+        std::function<void(const std::string& stage, int it, int total,
+                           double max_energy, int v_num, int t_num)> progress_callback;
 
 #ifdef NEW_ENVELOPE
         std::vector<double> input_epsr_tags;//same length as the list of input faces
