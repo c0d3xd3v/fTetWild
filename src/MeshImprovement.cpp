@@ -1353,10 +1353,15 @@ void floatTetWild::apply_sizingfield(Mesh& mesh, AABBWrapper& tree) {
 
     int num_tets = mesh.get_t_num();
     for (int i = 0; i < 20; i++) {
+        // Progress tick (and the host's cancel checkpoint) outside the
+        // parallel regions, like the main optimization loop.
+        if (mesh.params.progress_callback)
+            mesh.params.progress_callback("sizing field", i, 20, mesh.get_max_energy(),
+                                          mesh.get_v_num(), mesh.get_t_num());
         operation(mesh, tree);
         double tmp_num_tets = mesh.get_t_num();
         double max_energy = mesh.get_max_energy();
-        cout<<"/////////"<<i<<" "<<max_energy<<endl;
+        logger().debug("sizing field pass {}: max energy {}", i, max_energy);
         if ((tmp_num_tets - num_tets) / num_tets < 0.02
             && max_energy < mesh.params.stop_energy) //refinement and quality enough
             break;
