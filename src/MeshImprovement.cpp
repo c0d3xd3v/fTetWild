@@ -154,6 +154,8 @@ void floatTetWild::optimization(const std::vector<Vector3> &input_vertices, cons
     bool is_hit_min_edge_length = false;
     std::vector<std::array<Scalar, 2>> quality_queue;
     int cnt_increase_epsilon = mesh.params.stage - 1;
+    mesh.params.opt_stop_reason = "max_its";
+    mesh.params.opt_iterations = 0;
     for (int it = 0; it < mesh.params.max_its; it++) {
         if (mesh.is_input_all_inserted)
             it_after_al_inserted++;
@@ -164,17 +166,22 @@ void floatTetWild::optimization(const std::vector<Vector3> &input_vertices, cons
             mesh.params.progress_callback("optimizing", it, mesh.params.max_its,
                                           (double)max_energy,
                                           mesh.get_v_num(), mesh.get_t_num());
-        if (max_energy <= mesh.params.stop_energy && mesh.is_input_all_inserted)
+        if (max_energy <= mesh.params.stop_energy && mesh.is_input_all_inserted) {
+            mesh.params.opt_stop_reason = "stop_energy";
             break;
+        }
 
         if (mesh.params.stop_p > 0) {
             int p = get_max_p(mesh);
             cout << "p = " << p << endl;
-            if (p <= mesh.params.stop_p && mesh.is_input_all_inserted)
+            if (p <= mesh.params.stop_p && mesh.is_input_all_inserted) {
+                mesh.params.opt_stop_reason = "stop_p";
                 break;
+            }
         }
 
         cout << "//////////////// pass " << it << " ////////////////" << endl;
+        mesh.params.opt_iterations = it + 1;
         std::array<int, 5> it_ops;
         if (it % 3 == 2)
             it_ops = {{ops[0], ops[1], ops[2], ops[3], 1}};
@@ -217,8 +224,10 @@ void floatTetWild::optimization(const std::vector<Vector3> &input_vertices, cons
         quality_queue.push_back(std::array<Scalar, 2>({{new_max_energy, new_avg_energy}}));
         if (is_hit_min_edge_length && mesh.is_input_all_inserted && it_after_al_inserted > M && it > M + N) {
             if (quality_queue[it][0] - quality_queue[it - N][0] >= SCALAR_ZERO
-                && quality_queue[it][1] - quality_queue[it - N][1] >= SCALAR_ZERO)
+                && quality_queue[it][1] - quality_queue[it - N][1] >= SCALAR_ZERO) {
+                mesh.params.opt_stop_reason = "stalled";
                 break;
+            }
 
 //            bool is_break = true;
 //            for (int j = 0; j < N; j++) {
@@ -626,7 +635,9 @@ bool floatTetWild::update_scaling_field(Mesh &mesh, Scalar max_energy) {
 //    if(is_hit_min)
 //        radius0 *= 2;
 
-    static const Scalar stop_filter_energy = mesh.params.stop_energy * 0.8;
+    // Not static: it must follow the stop energy of each run, not keep the
+    // first one of the process
+    const Scalar stop_filter_energy = mesh.params.stop_energy * 0.8;
 
     Scalar filter_energy = max_energy / 100 > stop_filter_energy ? max_energy / 100 : stop_filter_energy;
 //    if(filter_energy > 1e3)

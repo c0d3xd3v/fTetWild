@@ -58,6 +58,11 @@ namespace floatTetWild {
         // Host code is responsible for thread-safety and throttling.
         std::function<void(const std::string& stage, int it, int total,
                            double max_energy, int v_num, int t_num)> progress_callback;
+        // Set by optimization(): why its loop ended — "stop_energy" (target
+        // reached), "stalled" (no improvement over the last iterations),
+        // "max_its" or "stop_p"
+        std::string opt_stop_reason;
+        int opt_iterations = 0;     // optimization passes run
 
 #ifdef NEW_ENVELOPE
         std::vector<double> input_epsr_tags;//same length as the list of input faces
